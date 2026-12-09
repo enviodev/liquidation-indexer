@@ -10,6 +10,8 @@ To configure multiple RPC endpoints for automatic rotation, use the following fo
 RPC_URL_{chainId}=url1,url2,url3
 ```
 
+A chain without `RPC_URL_{chainId}` uses dRPC. Set `ENVIO_DRPC_API_KEY` to use your dRPC key instead of the rate-limited public endpoints. On Envio Cloud, which only passes variables prefixed with `ENVIO_`, this is the way to set the RPC.
+
 ## Example Configuration
 
 ```env
