@@ -32,18 +32,25 @@ class RPCManager {
   constructor() {
     this.chainConfigs = new Map();
 
-    // Default fallback RPCs for each chain
+    // Default fallback RPCs for each chain: dRPC, keyed when ENVIO_DRPC_API_KEY
+    // is set. Envio Cloud only passes env vars prefixed with ENVIO_, so a hosted
+    // deployment can't set RPC_URL_{chainId} and relies on these.
+    const drpcApiKey = process.env.ENVIO_DRPC_API_KEY;
+    const drpcUrl = (publicHost: string, slug: string) =>
+      drpcApiKey
+        ? `https://lb.drpc.org/${slug}/${drpcApiKey}`
+        : `https://${publicHost}.drpc.org`;
     this.defaultRPCs = {
-      1: ["https://eth.drpc.org"],
-      10: ["https://optimism.drpc.org"],
-      42161: ["https://arbitrum.drpc.org"],
-      137: ["https://polygon.drpc.org"],
-      8453: ["https://base.drpc.org"],
-      100: ["https://gnosis.drpc.org"],
-      59144: ["https://linea.drpc.org"],
-      534352: ["https://scroll.drpc.org"],
-      43114: ["https://avalanche.drpc.org"],
-      56: ["https://bsc.drpc.org"],
+      1: [drpcUrl("eth", "ethereum")],
+      10: [drpcUrl("optimism", "optimism")],
+      42161: [drpcUrl("arbitrum", "arbitrum")],
+      137: [drpcUrl("polygon", "polygon")],
+      8453: [drpcUrl("base", "base")],
+      100: [drpcUrl("gnosis", "gnosis")],
+      59144: [drpcUrl("linea", "linea")],
+      534352: [drpcUrl("scroll", "scroll")],
+      43114: [drpcUrl("avalanche", "avalanche")],
+      56: [drpcUrl("bsc", "bsc")],
     };
   }
 
@@ -282,7 +289,7 @@ export async function executeWithRPCRotation<T>(
   const allRpcs = rpcManager.getAllRPCUrls(chainId);
   throw new Error(
     `All RPC endpoints failed for chain ${chainId}. ` +
-    `Tried ${allRpcs.length} endpoints: ${allRpcs.join(", ")}. ` +
+    `Tried ${allRpcs.length} endpoints: ${allRpcs.map(url => new URL(url).hostname).join(", ")}. ` +
     `Last error: ${lastError?.message || "Unknown error"}`
   );
 }
