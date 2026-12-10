@@ -4,7 +4,7 @@
 import { indexer, type Entity } from "envio";
 
 import type { AaveProxy_LiquidationCall, EVaultDetails, EulerVaultProxy_Liquidate, Morpho_Liquidate, Morpho_CreateMarket, GeneralizedLiquidation, LiquidationStats , Morpho_CreateMarket as Morpho_CreateMarketEntity } from "envio";
-import { updateLiquidatorData, updateBorrowerData, processAavePositionSnapshot, processEulerPositionSnapshot } from "./helpers";
+import { updateLiquidatorData, updateBorrowerData, processAavePositionSnapshot, processEulerPositionSnapshot, finiteRatio } from "./helpers";
 import { getEVaultMetadata } from "./evaultMetadata";
 import { getTokenDetails } from "./tokenDetails";
 import { getQuote } from "./evaultOracle";
@@ -307,7 +307,7 @@ indexer.onEvent(
       ...generalized,
       positionSnapshot_id: snapshotId,
       liqLtv: snapshotData.effectiveLiqLtv,  // EMode-adjusted weighted average
-      closingFactor: seizedAssetsUSD / snapshotData.totalDebtUSD,
+      closingFactor: finiteRatio(seizedAssetsUSD, snapshotData.totalDebtUSD),
       eModeCategory: snapshotData.eModeCategory,
     });
   } catch (error) {
@@ -644,11 +644,13 @@ indexer.onEvent(
     }
 
     // Link snapshot to liquidation with computed values
+    const repaidUSD = Number(repayAssetsUSD.price) / 1e18;
+    const yieldUSDToRepaidUSD = finiteRatio(Number(yieldBalanceUSD.price) / 1e18, repaidUSD);
     context.GeneralizedLiquidation.set({
       ...generalized,
       positionSnapshot_id: snapshotId,
-      closingFactor: (Number(repayAssetsUSD.price) / 1e18) / snapshotData.totalDebtUSD,
-      liqInc: (Number(yieldBalanceUSD.price) / 1e18) / (Number(repayAssetsUSD.price) / 1e18) - 1,
+      closingFactor: finiteRatio(repaidUSD, snapshotData.totalDebtUSD),
+      liqInc: yieldUSDToRepaidUSD === undefined ? undefined : yieldUSDToRepaidUSD - 1,
     });
 
   } catch (error) {
