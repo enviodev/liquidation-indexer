@@ -37,6 +37,12 @@ interface PositionSnapshotData {
   eModeCategory: number;
 }
 
+// Float columns reject Infinity and NaN, which a zero debt or price produces.
+export function finiteRatio(numerator: number, denominator: number): number | undefined {
+  const ratio = numerator / denominator;
+  return Number.isFinite(ratio) ? ratio : undefined;
+}
+
 export async function processAavePositionSnapshot(
   context: any,
   userAddress: string,
